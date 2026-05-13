@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tidy — Spreadsheet Simplifier</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <h1>Tidy</h1>
+    <p class="tagline">Drop a messy spreadsheet. Get a clean one back.</p>
+  </header>
+
+  <main>
+    <section id="drop-zone" class="drop-zone">
+      <input type="file" id="file-input" accept=".csv,.tsv,.xlsx,.xls,.ods" hidden />
+      <div class="drop-inner">
+        <p class="drop-title">Drop a file here</p>
+        <p class="drop-sub">or <button type="button" id="browse-btn" class="link-btn">browse</button> — supports CSV, TSV, XLSX, XLS, ODS</p>
+      </div>
+    </section>
+
+    <section id="workspace" class="workspace hidden">
+      <div class="toolbar">
+        <div class="file-info">
+          <span id="file-name"></span>
+          <span class="muted" id="sheet-info"></span>
+          <select id="sheet-select" class="hidden"></select>
+        </div>
+        <div class="actions">
+          <button type="button" id="reset-btn" class="ghost">Reset</button>
+          <button type="button" id="load-other-btn" class="ghost">Load other file</button>
+          <div class="export-group">
+            <button type="button" id="export-csv">Download CSV</button>
+            <button type="button" id="export-xlsx">Download XLSX</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="layout">
+        <aside class="panel">
+          <h2>Clean up</h2>
+
+          <fieldset>
+            <legend>Headers</legend>
+            <label><input type="checkbox" id="op-promote-header" /> Use first row as headers</label>
+            <label><input type="checkbox" id="op-normalize-headers" checked /> Normalize header names <span class="hint">(trim, lower, snake_case, dedupe)</span></label>
+          </fieldset>
+
+          <fieldset>
+            <legend>Rows &amp; columns</legend>
+            <label><input type="checkbox" id="op-drop-empty-rows" checked /> Drop empty rows</label>
+            <label><input type="checkbox" id="op-drop-empty-cols" checked /> Drop empty columns</label>
+            <label><input type="checkbox" id="op-dedupe" /> Remove duplicate rows</label>
+          </fieldset>
+
+          <fieldset>
+            <legend>Cells</legend>
+            <label><input type="checkbox" id="op-trim" checked /> Trim &amp; collapse whitespace</label>
+            <label><input type="checkbox" id="op-blanks" checked /> Treat <code>NA</code>, <code>N/A</code>, <code>-</code>, <code>null</code> as blank</label>
+            <label><input type="checkbox" id="op-coerce-numbers" checked /> Convert numeric strings to numbers <span class="hint">(strips $, commas, %)</span></label>
+            <label><input type="checkbox" id="op-coerce-dates" /> Parse dates to ISO (YYYY-MM-DD)</label>
+            <label><input type="checkbox" id="op-coerce-bools" /> Parse booleans (yes/no, true/false, 1/0)</label>
+          </fieldset>
+
+          <fieldset>
+            <legend>Fill blanks</legend>
+            <label>
+              <select id="op-fill">
+                <option value="none">Leave blank</option>
+                <option value="empty">Empty string</option>
+                <option value="zero">Zero (numeric columns)</option>
+                <option value="forward">Forward-fill (carry previous)</option>
+              </select>
+            </label>
+          </fieldset>
+
+          <div class="stats" id="stats"></div>
+        </aside>
+
+        <section class="preview-wrap">
+          <div class="preview-header">
+            <h2>Preview</h2>
+            <span class="muted" id="preview-info"></span>
+          </div>
+          <div class="preview" id="preview"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span class="muted">Files stay in your browser — nothing is uploaded.</span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
