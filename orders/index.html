@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Orderly — Order &amp; delivery tracker</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Orderly</h1>
+      <p class="tagline">Your shopping lists, plus where each order is and when it lands.</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" id="paste-email-btn">+ Add from email</button>
+    </div>
+  </header>
+
+  <main>
+    <aside class="sidebar">
+      <nav class="nav">
+        <button type="button" class="nav-item" data-view="deliveries">
+          <span class="nav-label">Deliveries</span>
+          <span class="nav-count" id="nav-deliveries-count">0</span>
+        </button>
+      </nav>
+
+      <div class="lists-head">
+        <span>Lists</span>
+        <button type="button" id="add-list-btn" class="icon-btn" title="New list">+</button>
+      </div>
+      <nav class="nav lists-nav" id="lists-nav"></nav>
+
+      <div class="sidebar-foot">
+        <button type="button" id="export-btn" class="ghost small">Export backup</button>
+        <button type="button" id="import-btn" class="ghost small">Import</button>
+        <input type="file" id="import-input" accept="application/json" hidden />
+      </div>
+    </aside>
+
+    <section class="content" id="content"><!-- views render here --></section>
+  </main>
+
+  <!-- Email paste modal -->
+  <div class="modal-backdrop hidden" id="email-modal">
+    <div class="modal modal-wide">
+      <div class="modal-head">
+        <h2>Add an order from a confirmation email</h2>
+        <button type="button" class="icon-btn" id="email-close">×</button>
+      </div>
+      <div class="modal-body email-grid">
+        <div class="email-left">
+          <label class="field-label">Paste the order confirmation email</label>
+          <p class="hint">Copy the whole email (subject + body) and paste it here. Orderly reads the vendor and estimated delivery date for you — nothing leaves your browser.</p>
+          <textarea id="email-input" placeholder="e.g.&#10;From: Amazon.com &lt;ship-confirm@amazon.com&gt;&#10;Subject: Your order has shipped&#10;&#10;Arriving Thursday, June 26&#10;Order # 112-3456789-1234567&#10;Order total: $48.20"></textarea>
+          <div class="email-actions">
+            <button type="button" id="email-parse-btn">Read email</button>
+            <button type="button" id="email-clear-btn" class="ghost">Clear</button>
+          </div>
+        </div>
+        <div class="email-right">
+          <label class="field-label">What Orderly found</label>
+          <div class="parsed" id="parsed-fields">
+            <p class="muted empty-note">Paste an email and press <strong>Read email</strong>. You can edit anything before saving.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generic prompt modal -->
+  <div class="modal-backdrop hidden" id="prompt-modal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="prompt-title">Title</h2>
+        <button type="button" class="icon-btn" id="prompt-close">×</button>
+      </div>
+      <div class="modal-body" id="prompt-body"></div>
+      <div class="modal-foot">
+        <button type="button" class="ghost" id="prompt-cancel">Cancel</button>
+        <button type="button" id="prompt-ok">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
