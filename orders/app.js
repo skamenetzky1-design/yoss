@@ -26,6 +26,7 @@ function seed() {
     activeView: 'deliveries',
     activeListId: listId,
     lists: [{ id: listId, name: 'Shopping list', items: [] }],
+    customVendors: [],
   };
 }
 
@@ -41,21 +42,83 @@ function uid() {
  * Email parsing — extract vendor, delivery date, order #, total
  * ------------------------------------------------------------------ */
 
+// Built-in retailers. Keys are matched against the email's sender domain and
+// body (lowercased, no spaces), so they mirror common domain spellings.
+// Orderly also learns vendors you confirm — see learnVendor().
 const KNOWN_VENDORS = [
+  // Marketplaces & big box
   ['amazon', 'Amazon'], ['walmart', 'Walmart'], ['target', 'Target'],
-  ['ebay', 'eBay'], ['etsy', 'Etsy'], ['bestbuy', 'Best Buy'],
-  ['homedepot', 'The Home Depot'], ['lowes', "Lowe's"], ['costco', 'Costco'],
-  ['wayfair', 'Wayfair'], ['ikea', 'IKEA'], ['chewy', 'Chewy'],
-  ['newegg', 'Newegg'], ['nike', 'Nike'], ['adidas', 'Adidas'],
-  ['apple', 'Apple'], ['sephora', 'Sephora'], ['ulta', 'Ulta'],
-  ['nordstrom', 'Nordstrom'], ['macys', "Macy's"], ['zappos', 'Zappos'],
+  ['ebay', 'eBay'], ['etsy', 'Etsy'], ['costco', 'Costco'], ['samsclub', "Sam's Club"],
   ['shein', 'SHEIN'], ['temu', 'Temu'], ['aliexpress', 'AliExpress'],
+  ['alibaba', 'Alibaba'], ['mercari', 'Mercari'], ['poshmark', 'Poshmark'],
+  ['wish', 'Wish'], ['overstock', 'Overstock'], ['bjs', "BJ's"],
+  // Electronics
+  ['bestbuy', 'Best Buy'], ['newegg', 'Newegg'], ['apple', 'Apple'],
+  ['microcenter', 'Micro Center'], ['bhphotovideo', 'B&H Photo'], ['bhphoto', 'B&H Photo'],
+  ['samsung', 'Samsung'], ['dell', 'Dell'], ['lenovo', 'Lenovo'], ['hp', 'HP'],
+  ['gamestop', 'GameStop'], ['microsoft', 'Microsoft'], ['sony', 'Sony'],
+  // Home & furniture
+  ['homedepot', 'The Home Depot'], ['lowes', "Lowe's"], ['wayfair', 'Wayfair'],
+  ['ikea', 'IKEA'], ['williams-sonoma', 'Williams-Sonoma'], ['potterybarn', 'Pottery Barn'],
+  ['westelm', 'West Elm'], ['crateandbarrel', 'Crate & Barrel'], ['cb2', 'CB2'],
+  ['bedbathandbeyond', 'Bed Bath & Beyond'], ['containerstore', 'The Container Store'],
+  ['acehardware', 'Ace Hardware'], ['harborfreight', 'Harbor Freight'],
+  // Fashion & apparel
+  ['nike', 'Nike'], ['adidas', 'Adidas'], ['nordstrom', 'Nordstrom'],
+  ['macys', "Macy's"], ['zappos', 'Zappos'], ['gap', 'Gap'], ['oldnavy', 'Old Navy'],
+  ['uniqlo', 'Uniqlo'], ['hm', 'H&M'], ['zara', 'Zara'], ['asos', 'ASOS'],
+  ['jcrew', 'J.Crew'], ['bananarepublic', 'Banana Republic'], ['lululemon', 'Lululemon'],
+  ['urbanoutfitters', 'Urban Outfitters'], ['anthropologie', 'Anthropologie'],
+  ['nordstromrack', 'Nordstrom Rack'], ['kohls', "Kohl's"], ['jcpenney', 'JCPenney'],
+  ['victoriassecret', "Victoria's Secret"], ['abercrombie', 'Abercrombie & Fitch'],
+  ['footlocker', 'Foot Locker'], ['shoecarnival', 'Shoe Carnival'], ['dsw', 'DSW'],
+  // Beauty
+  ['sephora', 'Sephora'], ['ulta', 'Ulta'], ['glossier', 'Glossier'],
+  ['theordinary', 'The Ordinary'], ['fentybeauty', 'Fenty Beauty'],
+  // Sports & outdoors
+  ['rei', 'REI'], ['dickssportinggoods', "Dick's Sporting Goods"], ['dicks', "Dick's Sporting Goods"],
+  ['academy', 'Academy Sports'], ['backcountry', 'Backcountry'], ['patagonia', 'Patagonia'],
+  ['underarmour', 'Under Armour'], ['columbia', 'Columbia'],
+  // Pets
+  ['chewy', 'Chewy'], ['petco', 'Petco'], ['petsmart', 'PetSmart'],
+  // Office, craft, books
+  ['staples', 'Staples'], ['officedepot', 'Office Depot'], ['michaels', 'Michaels'],
+  ['joann', 'JOANN'], ['hobbylobby', 'Hobby Lobby'], ['barnesandnoble', 'Barnes & Noble'],
+  ['booksamillion', 'Books-A-Million'], ['etsy', 'Etsy'],
+  // Pharmacy & grocery
+  ['cvs', 'CVS'], ['walgreens', 'Walgreens'], ['riteaid', 'Rite Aid'],
+  ['kroger', 'Kroger'], ['safeway', 'Safeway'], ['publix', 'Publix'],
+  ['wholefoods', 'Whole Foods'], ['traderjoes', "Trader Joe's"], ['aldi', 'ALDI'],
+  ['thrivemarket', 'Thrive Market'], ['iherb', 'iHerb'], ['vitacost', 'Vitacost'],
+  // Food & grocery delivery
   ['instacart', 'Instacart'], ['doordash', 'DoorDash'], ['grubhub', 'Grubhub'],
-  ['rei', 'REI'], ['michaels', 'Michaels'], ['staples', 'Staples'],
-  ['officedepot', 'Office Depot'], ['petco', 'Petco'], ['petsmart', 'PetSmart'],
-  ['cvs', 'CVS'], ['walgreens', 'Walgreens'], ['kohls', "Kohl's"],
-  ['gap', 'Gap'], ['oldnavy', 'Old Navy'], ['uniqlo', 'Uniqlo'],
+  ['ubereats', 'Uber Eats'], ['hellofresh', 'HelloFresh'], ['blueapron', 'Blue Apron'],
+  // Auto & specialty
+  ['autozone', 'AutoZone'], ['oreillyauto', "O'Reilly Auto Parts"], ['advanceautoparts', 'Advance Auto Parts'],
+  ['rockauto', 'RockAuto'], ['tirerack', 'Tire Rack'], ['grainger', 'Grainger'],
+  ['mcmaster', 'McMaster-Carr'], ['uline', 'Uline'], ['shopify', 'Shopify'],
 ];
+
+// Built-in retailers plus vendors Orderly has learned from your saved orders.
+function vendorList() {
+  const custom = (state.customVendors || []).map((v) => [v.key, v.name]);
+  return KNOWN_VENDORS.concat(custom);
+}
+
+// Remember a vendor the user confirmed, so future emails auto-detect it.
+function learnVendor(name) {
+  const clean = (name || '').trim();
+  if (clean.length < 3) return;
+  const key = clean.toLowerCase();
+  if (!state.customVendors) state.customVendors = [];
+  // Skip if a built-in or learned entry already covers it.
+  const knownKeys = KNOWN_VENDORS.map((v) => v[0]);
+  const compact = key.replace(/[^a-z0-9]/g, '');
+  if (knownKeys.includes(compact) || knownKeys.includes(key)) return;
+  if (state.customVendors.some((v) => v.key === key)) return;
+  state.customVendors.push({ key, name: clean });
+  save();
+}
 
 const MONTHS = {
   jan: 0, january: 0, feb: 1, february: 1, mar: 2, march: 2, apr: 3, april: 3,
@@ -84,9 +147,10 @@ function parseEmail(text) {
 }
 
 function parseVendor(text, lower) {
+  const vendors = vendorList();
   // 1) Strong: known vendor in a "From:" line or sender domain.
   const fromLine = (text.match(/^\s*from:.*$/im) || [''])[0].toLowerCase();
-  for (const [key, name] of KNOWN_VENDORS) {
+  for (const [key, name] of vendors) {
     if (fromLine.includes(key)) return { value: name, confidence: 'found' };
   }
   // 2) Strong-ish: "from <Vendor>" / "your <Vendor> order" phrasing.
@@ -98,7 +162,7 @@ function parseVendor(text, lower) {
     }
   }
   // 3) Any known vendor anywhere in the body.
-  for (const [key, name] of KNOWN_VENDORS) {
+  for (const [key, name] of vendors) {
     if (lower.includes(key)) return { value: name, confidence: 'guess' };
   }
   // 4) Fall back to the sender domain, if present.
@@ -672,6 +736,8 @@ function saveParsedOrder() {
     total: get('total'),
     addedAt: toISO(new Date()),
   };
+
+  if (order.vendor) learnVendor(order.vendor);
 
   const select = document.getElementById('link-select');
   const target = select.value;
